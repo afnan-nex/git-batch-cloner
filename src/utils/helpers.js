@@ -88,14 +88,15 @@ function sanitizeFsName(name) {
 }
 
 /**
- * Expand %USERPROFILE% or ~ in a path.
+ * Expand %USERPROFILE%, %HOME%, or ~ in a path.
  */
 function expandPath(p) {
   if (!p) return p;
+  const userHome = process.env.USERPROFILE || process.env.HOME || '';
   return p
-    .replace(/^~/, process.env.USERPROFILE || process.env.HOME || '')
-    .replace(/%USERPROFILE%/gi, process.env.USERPROFILE || '')
-    .replace(/%HOME%/gi, process.env.HOME || '');
+    .replace(/^~/, userHome)
+    .replace(/%USERPROFILE%/gi, userHome)
+    .replace(/%HOME%/gi, userHome);
 }
 
 module.exports = { parseGitHubInput, formatDate, formatTime, sanitizeFsName, expandPath, isValidGitHubName };

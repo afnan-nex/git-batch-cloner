@@ -1,7 +1,8 @@
 {
   "name": "git-batch-cloner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Automatically clone GitHub repositories on a schedule — Material 3 desktop app",
+  "homepage": "https://github.com/afnan-nex/git-batch-cloner",
   "main": "src/main/main.js",
   "author": {
     "name": "AFNAN",
@@ -10,10 +11,11 @@
   "license": "MIT",
   "scripts": {
     "dev": "electron .",
-    "build": "electron-builder --win",
+    "build": "electron-builder --win --linux",
     "build:win": "electron-builder --win --x64",
+    "build:linux": "electron-builder --linux",
     "build:portable": "electron-builder --win portable",
-    "dist": "electron-builder --win nsis portable"
+    "dist": "electron-builder --win --linux"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.0",
@@ -64,7 +66,18 @@
         }
       ],
       "icon": "assets/icons/app.ico",
-      "requestedExecutionLevel": "asInvoker"
+      "requestedExecutionLevel": "asInvoker",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "icon": "assets/icons/app.png",
+      "category": "Development",
+      "description": "Automatically clone GitHub repositories on a schedule — Material 3 desktop app",
+      "artifactName": "${productName}-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -83,7 +96,6 @@
     },
     "portable": {
       "artifactName": "Git Batch Cloner-Portable-${version}.exe"
-    },
-    "artifactName": "${productName}-Setup-${version}.exe"
+    }
   }
 }

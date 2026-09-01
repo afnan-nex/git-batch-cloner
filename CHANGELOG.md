@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-09-01
+
+### Added
+- **Linux Distribution Support** — Added build configurations for Linux packages: AppImage, DEB (`.deb`), RPM (`.rpm`), and tarball (`.tar.gz`).
+- **Cross-Platform Tray & Window Icons** — Support for native `.png` window icons and tray icons on Linux, alongside `.ico` on Windows.
+- **npm Scripts for Platform Builds** — Added `build:linux` and updated `dist` / `build` scripts to support cross-platform targets.
+
+### Changed
+- **Cross-Platform Path Resolution** — Updated `expandPath` helper to seamlessly resolve home directory paths (`%USERPROFILE%`, `%HOME%`, `~`) on both Linux and Windows.
+- **Platform-Neutral Settings & Dialogs** — Refactored UI text, startup settings descriptions, and missing Git error dialogs to be platform-agnostic across operating systems.
+
 ## [1.0.1] - 2026-08-21
 
 ### Changed

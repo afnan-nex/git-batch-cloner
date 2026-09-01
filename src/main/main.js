@@ -35,7 +35,9 @@ function createMainWindow() {
     frame: true,
     autoHideMenuBar: true,
     backgroundColor: '#1a1a2e',
-    icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'app.ico'),
+    icon: process.platform === 'win32'
+      ? path.join(__dirname, '..', '..', 'assets', 'icons', 'app.ico')
+      : path.join(__dirname, '..', '..', 'assets', 'icons', 'app.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

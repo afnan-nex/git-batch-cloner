@@ -232,7 +232,7 @@ function showGitMissingDialog() {
   UI.showDialog({
     icon: 'error',
     headline: 'Git is not installed',
-    body: 'Git was not found on this computer.\n\nInstall Git for Windows and make sure it is available in your PATH environment variable, then restart the application.',
+    body: 'Git was not found on this computer.\n\nInstall Git and make sure it is available in your PATH environment variable, then restart the application.',
     actions: [{ label: 'OK', className: 'md-btn md-btn-filled' }]
   });
 }

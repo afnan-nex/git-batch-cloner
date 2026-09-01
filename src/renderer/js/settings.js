@@ -33,8 +33,8 @@ function buildGeneralSection() {
 
   section.appendChild(buildSwitchItem({
     id: 'setting-startup',
-    title: 'Start with Windows',
-    subtitle: 'Launch the application when Windows starts',
+    title: 'Start with system',
+    subtitle: 'Launch the application when the operating system starts',
     checked: settingsData.start_with_windows !== '0',
     onChange: async (v) => {
       await window.api.settings.set('start_with_windows', v ? '1' : '0');
@@ -135,7 +135,7 @@ function buildAppearanceSection() {
   item.innerHTML = `
     <div class="settings-item-left">
       <div class="settings-item-title">Theme</div>
-      <div class="settings-item-subtitle">Choose light, dark, or follow the Windows system setting</div>
+      <div class="settings-item-subtitle">Choose light, dark, or follow system setting</div>
     </div>
   `;
 

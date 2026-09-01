@@ -1,15 +1,16 @@
 # Git Batch Cloner
 
-A production-ready Windows desktop GUI application built with **Node.js + Electron** and designed with a complete **Material Design 3 (Material You)** system.
+A production-ready cross-platform (Windows & Linux) desktop GUI application built with **Node.js + Electron** and designed with a complete **Material Design 3 (Material You)** system.
 
-Git Batch Cloner runs silently in the background, lives in the Windows system tray, starts automatically with Windows, maintains a local SQLite database of GitHub users & repositories, periodically checks for updates/new repositories, and automatically clones them with real-time progress logging.
+Git Batch Cloner runs silently in the background, lives in the system tray, starts automatically with the system, maintains a local SQLite database of GitHub users & repositories, periodically checks for updates/new repositories, and automatically clones them with real-time progress logging.
 
 ---
 
 ## Key Features
 
-- **Windows System Tray Integration** — Runs unobtrusively in the system tray with custom Material You context menu actions (*Open Dashboard*, *Clone Now*, *Edit Repositories*, *Scheduled Clones*, *Activity Logs*, *Settings*, *Exit*).
-- **Windows Startup Integration** — Configurable option to start minimized on Windows boot.
+- **Cross-Platform Support** — Built for Windows (10/11 x64) and Linux distributions (AppImage, DEB, RPM, tar.gz).
+- **System Tray Integration** — Runs unobtrusively in the system tray with custom Material You context menu actions (*Open Dashboard*, *Clone Now*, *Edit Repositories*, *Scheduled Clones*, *Activity Logs*, *Settings*, *Exit*).
+- **System Startup Integration** — Configurable option to start minimized on system boot.
 - **Material 3 Design System** — Dynamic light, dark, and system themes with curated color tokens, surfaces, elevations, buttons, cards, status chips, and typography.
 - **Interactive Material 3 Date & Time Pickers**:
   - **Modal Calendar Date Picker**: Month navigation, constraints, and M3 surface styling.
@@ -24,14 +25,14 @@ Git Batch Cloner runs silently in the background, lives in the Windows system tr
 - **Offline-First / Zero CDN**:
   - 100% self-contained with bundled Roboto fonts, local SVG icon system, and embedded WebAssembly SQLite (`sql.js`).
 - **Activity & Clone Logging** — Full searchable history of all clone operations (cloned, skipped, failed).
-- **Windows Notifications** — Native desktop toast notifications upon job completion.
+- **Desktop Notifications** — Native desktop toast notifications upon job completion.
 
 ---
 
 ## Requirements
 
-* **OS:** Windows 10 or Windows 11 (x64)
-* **Git:** [Git for Windows](https://git-scm.com/download/win) installed and accessible via `PATH`
+* **OS:** Windows 10/11 (x64) or Linux (x64/arm64 - Ubuntu, Debian, Fedora, Arch, RHEL, openSUSE, etc.)
+* **Git:** [Git](https://git-scm.com/) installed and accessible via `PATH`
 * **Node.js:** Node.js 18+ & npm (for local development and building)
 
 ---
@@ -48,15 +49,30 @@ npm install
 npm run dev
 ```
 
-### 3. Build Windows Executable & Installer
+### 3. Build Executables & Installers
+
+Build for all platforms (Windows & Linux):
 ```bash
 npm run dist
 ```
 
+Build specifically for Linux (AppImage, DEB, RPM, tar.gz):
+```bash
+npm run build:linux
+```
+
+Build specifically for Windows (NSIS Installer & Portable):
+```bash
+npm run build:win
+```
+
 Generated outputs in the `dist/` directory:
-* **Installer:** `dist/Git Batch Cloner-Setup-1.0.1.exe`
-* **Portable:** `dist/Git Batch Cloner-Portable-1.0.1.exe`
-* **Unpacked Executable:** `dist/win-unpacked/Git Batch Cloner.exe`
+* **Linux AppImage:** `dist/Git Batch Cloner-1.1.0.AppImage`
+* **Linux DEB:** `dist/Git Batch Cloner-1.1.0.deb`
+* **Linux RPM:** `dist/Git Batch Cloner-1.1.0.rpm`
+* **Linux Tarball:** `dist/Git Batch Cloner-1.1.0.tar.gz`
+* **Windows Installer:** `dist/Git Batch Cloner-Setup-1.1.0.exe`
+* **Windows Portable:** `dist/Git Batch Cloner-Portable-1.1.0.exe`
 
 ---
 

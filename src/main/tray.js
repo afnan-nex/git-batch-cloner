@@ -15,7 +15,8 @@ function getTrayIcon(name) {
 }
 
 function createTray(app, showWindow, onCloneNow, onScheduleAt, onExit) {
-  const iconPath = path.join(__dirname, '..', '..', 'assets', 'icons', 'tray.ico');
+  const iconFileName = process.platform === 'win32' ? 'tray.ico' : 'icon_32.png';
+  const iconPath = path.join(__dirname, '..', '..', 'assets', 'icons', iconFileName);
   let icon;
   try {
     icon = nativeImage.createFromPath(iconPath);
