@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.1] - 2026-09-11
 
-### Fixed
+### Added
+- **cURL Snapshot Archiving & Git Fallback** — Added fast HTTP snapshot archive extraction (`curl` + `tar`) by default, bypassing GitHub API 60 req/hr limits and accelerating clone speeds, with automatic fallback to standard Git clone.
+- **Cloning Engine Selector** — Added Settings UI selector enabling users to toggle between cURL Snapshot and Git Clone engines.
+- **Subprocess Safety Timeouts** — Configured strict subprocess timeouts with process cleanup on `curl`, `tar`, and `git` operations to eliminate hanging/zombie child processes.
+
+### Fixed & Performance
 - **Linux Path Resolution & Permission Error (`EACCES`)** — Fixed bug where hardcoded Windows-style backslashes (`\`) in `%USERPROFILE%\Downloads` caused `EACCES: permission denied, mkdir '/home/.../Downloads/...'` on Linux/POSIX platforms.
 - **Platform-Aware Clone Defaults** — Configured dynamic default clone directory (`$HOME/Downloads` on Linux/macOS, `%USERPROFILE%\Downloads` on Windows).
 - **Separator Normalization & Variable Expansion** — Enhanced `expandPath` to resolve `$HOME`, `${HOME}`, `%HOME%`, `~`, `%USERPROFILE%`, and `$USERPROFILE`, and normalize slashes to POSIX `/` or Windows `\`.
 - **Automatic Database Migration** — Added automatic startup migration to convert legacy `%USERPROFILE%\Downloads` settings and corrupt backslash paths to standard POSIX paths.
+- **Event Loop & UI Responsiveness** — Replaced synchronous `fs.rmSync` with asynchronous `fs.promises.rm`, debounced SQLite WASM disk persistence to 1500ms, and introduced micro-yields between repo processing to prevent UI freezing and "App is not responding" system dialogs on Linux/Wayland.
+- **Rate-Limit Resilient GitHub User Scraping** — Seamless fallback to public profile HTML scraping when unauthenticated GitHub API hits 403/429 rate limits.
 - **Filesystem Safety Guard** — Added validation to `removeDirectory` to strictly prevent deleting root (`/`) or home (`$HOME`) directories.
 - **Target Path Resolution** — Fixed destination path calculation for single repositories and user-level batch targets in IPC and frontend.
 
