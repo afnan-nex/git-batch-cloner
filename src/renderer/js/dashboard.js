@@ -201,18 +201,31 @@ function renderProgressArea() {
 
 // ─── Clone Logic ──────────────────────────────────────────────────────────────
 
+let pendingProgressLines = [];
+let progressRaf = null;
+
 async function onCloneNow() {
   if (cloneIsRunning) {
     UI.showSnackbar('Clone operation already running. Please wait.');
     return;
   }
 
-  // Check Git first
   try {
-    const gitCheck = await window.api.clone.checkGit();
-    if (!gitCheck.available) {
-      showGitMissingDialog();
-      return;
+    const settings = await window.api.settings.getAll();
+    const method = settings.clone_method || 'curl';
+    if (method === 'git') {
+      const gitCheck = await window.api.clone.checkGit();
+      if (!gitCheck.available) {
+        showToolMissingDialog('Git', 'Git is required for cloning when using the Git engine.');
+        return;
+      }
+    } else {
+      const curlCheck = await window.api.clone.checkCurl();
+      const gitCheck = await window.api.clone.checkGit();
+      if (!curlCheck.available && !gitCheck.available) {
+        showToolMissingDialog('cURL or Git', 'Neither cURL nor Git was found on your system.');
+        return;
+      }
     }
   } catch {}
 
@@ -221,18 +234,20 @@ async function onCloneNow() {
     startCloneUI();
   } catch (e) {
     if (e.message === 'GIT_NOT_FOUND') {
-      showGitMissingDialog();
+      showToolMissingDialog('Git', 'Git is required for cloning when using the Git engine.');
+    } else if (e.message === 'CURL_AND_GIT_NOT_FOUND') {
+      showToolMissingDialog('cURL or Git', 'Neither cURL nor Git was found on your system.');
     } else {
       UI.showSnackbar(e.message || 'Failed to start clone operation');
     }
   }
 }
 
-function showGitMissingDialog() {
+function showToolMissingDialog(toolName, message) {
   UI.showDialog({
     icon: 'error',
-    headline: 'Git is not installed',
-    body: 'Git was not found on this computer.\n\nInstall Git and make sure it is available in your PATH environment variable, then restart the application.',
+    headline: `${toolName} not found`,
+    body: `${message}\n\nPlease install ${toolName} and ensure it is in your system PATH, then restart the application.`,
     actions: [{ label: 'OK', className: 'md-btn md-btn-filled' }]
   });
 }
@@ -240,6 +255,12 @@ function showGitMissingDialog() {
 function startCloneUI() {
   cloneIsRunning = true;
   progressLines = [];
+  pendingProgressLines = [];
+  if (progressRaf) {
+    cancelAnimationFrame(progressRaf);
+    progressRaf = null;
+  }
+
   const area = document.getElementById('clone-progress-area');
   if (area) area.classList.add('visible');
 
@@ -261,16 +282,45 @@ function startCloneUI() {
 function addProgressLine(text) {
   if (!text || !text.trim()) return;
   progressLines.push(text);
+  pendingProgressLines.push(text);
+
+  if (!progressRaf) {
+    progressRaf = requestAnimationFrame(flushProgressLines);
+  }
+}
+
+function flushProgressLines() {
+  progressRaf = null;
   const log = document.getElementById('clone-progress-log');
-  if (!log) return;
-  const line = document.createElement('div');
-  line.className = 'clone-progress-line';
-  line.textContent = text;
-  log.appendChild(line);
+  if (!log || pendingProgressLines.length === 0) {
+    pendingProgressLines = [];
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const lineText of pendingProgressLines) {
+    const line = document.createElement('div');
+    line.className = 'clone-progress-line';
+    line.textContent = lineText;
+    frag.appendChild(line);
+  }
+  pendingProgressLines = [];
+  log.appendChild(frag);
+
+  // Keep DOM under 500 lines to prevent renderer lag and memory spikes
+  while (log.children.length > 500) {
+    log.removeChild(log.firstChild);
+  }
+
   log.scrollTop = log.scrollHeight;
 }
 
 function endCloneUI(summary) {
+  if (progressRaf) {
+    cancelAnimationFrame(progressRaf);
+    flushProgressLines();
+  }
+
   cloneIsRunning = false;
   const status = document.getElementById('clone-progress-status');
   const summaryArea = document.getElementById('clone-summary-area');

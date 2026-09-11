@@ -72,6 +72,7 @@ function runMigrations(db) {
   const { getDefaultCloneDirectory } = require('../utils/helpers');
   const defaults = {
     theme: 'system',
+    clone_method: 'curl',
     start_with_windows: '1',
     minimize_to_tray: '1',
     auto_checking: '1',

@@ -73,6 +73,37 @@ function buildGeneralSection() {
     }
   }));
 
+  const currentCloneMethod = settingsData.clone_method || 'curl';
+  const cloneMethodItem = document.createElement('div');
+  cloneMethodItem.className = 'settings-item';
+  cloneMethodItem.innerHTML = `
+    <div class="settings-item-left">
+      <div class="settings-item-title">Cloning Engine</div>
+      <div class="settings-item-subtitle">
+        cURL downloads repository snapshots directly to skip GitHub API limits and Git protocol overhead. Git clone includes full commit history.
+      </div>
+    </div>
+    <div class="settings-item-control">
+      <div class="md-field" style="width:230px">
+        <div class="md-field-input-wrap">
+          <select class="md-select" id="clone-method-select" aria-label="Clone engine selection" style="padding-top:12px">
+            <option value="curl" ${currentCloneMethod === 'curl' ? 'selected' : ''}>cURL Snapshot (Default)</option>
+            <option value="git" ${currentCloneMethod === 'git' ? 'selected' : ''}>Git Clone (Secondary)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  `;
+
+  cloneMethodItem.querySelector('#clone-method-select')?.addEventListener('change', async (e) => {
+    const val = e.target.value;
+    await window.api.settings.set('clone_method', val);
+    settingsData.clone_method = val;
+    UI.showSnackbar(val === 'curl' ? 'Clone engine set to cURL (skips API limits)' : 'Clone engine set to Git Clone');
+  });
+
+  section.appendChild(cloneMethodItem);
+
   return section;
 }
 

@@ -2,7 +2,7 @@
 
 const path = require('path');
 const { fetchUserRepos, fetchSingleRepo } = require('./githubService');
-const { checkGitAvailable, cloneRepo, removeDirectory, directoryExists } = require('./gitService');
+const { checkGitAvailable, checkCurlAvailable, cloneRepo, cloneWithCurl, removeDirectory, directoryExists } = require('./gitService');
 const {
   addLog, isRepoCloned, markRepoCloned, setRepositoryLastChecked,
   getSetting, setSetting, getEnabledRepositories, updateRepository
@@ -30,11 +30,17 @@ async function runCloneJob(progressCallback) {
   const summary = { cloned: 0, skipped: 0, failed: 0, errors: [] };
 
   try {
-    // Check git
+    const cloneMethod = getSetting('clone_method') || 'curl';
     const gitCheck = await checkGitAvailable();
-    if (!gitCheck.available) {
+    const curlCheck = await checkCurlAvailable();
+
+    if (cloneMethod === 'git' && !gitCheck.available) {
       _isRunning = false;
       throw new Error('GIT_NOT_FOUND');
+    }
+    if (cloneMethod === 'curl' && !curlCheck.available && !gitCheck.available) {
+      _isRunning = false;
+      throw new Error('CURL_AND_GIT_NOT_FOUND');
     }
 
     const token = getSetting('github_token') || '';
@@ -65,6 +71,8 @@ async function runCloneJob(progressCallback) {
       }
 
       setRepositoryLastChecked(entry.id);
+      // Yield to the event loop between entries to keep UI and compositor responsive
+      await new Promise(resolve => setTimeout(resolve, 40));
     }
 
     // Update last check time
@@ -148,6 +156,9 @@ async function processEntry(entry, token, baseDir, summary, progressCallback) {
         addLog({ repositoryId: id, repositoryName: repoFullName, repositoryUrl: repoUrl, action: 'clone', status: 'failed', message: err.message });
         if (progressCallback) progressCallback({ type: 'error', repo: repoFullName, error: err.message });
       }
+
+      // Yield briefly to event loop between repos
+      await new Promise(resolve => setTimeout(resolve, 40));
     }
   }
 }
@@ -155,11 +166,59 @@ async function processEntry(entry, token, baseDir, summary, progressCallback) {
 async function performClone(repoId, repoFullName, repoUrl, destPath, token, summary, progressCallback) {
   if (progressCallback) progressCallback({ type: 'cloning', repo: repoFullName });
 
-  try {
-    await cloneRepo(repoUrl, destPath, token, (line) => {
-      if (progressCallback) progressCallback({ type: 'progress', repo: repoFullName, line });
-    });
+  const cloneMethod = getSetting('clone_method') || 'curl';
+  let clonedSuccessfully = false;
 
+  if (cloneMethod === 'curl') {
+    try {
+      await cloneWithCurl(repoFullName, destPath, token, (line) => {
+        if (progressCallback) progressCallback({ type: 'progress', repo: repoFullName, line });
+      });
+      clonedSuccessfully = true;
+    } catch (curlErr) {
+      if (progressCallback) {
+        progressCallback({
+          type: 'progress',
+          repo: repoFullName,
+          line: `[Notice] cURL snapshot failed (${curlErr.message}), falling back to Git clone...`
+        });
+      }
+      try {
+        await cloneRepo(repoUrl, destPath, token, (line) => {
+          if (progressCallback) progressCallback({ type: 'progress', repo: repoFullName, line });
+        });
+        clonedSuccessfully = true;
+      } catch (gitErr) {
+        throw new Error(`cURL snapshot failed (${curlErr.message}) and Git clone failed: ${gitErr.message}`);
+      }
+    }
+  } else {
+    // git method chosen
+    try {
+      await cloneRepo(repoUrl, destPath, token, (line) => {
+        if (progressCallback) progressCallback({ type: 'progress', repo: repoFullName, line });
+      });
+      clonedSuccessfully = true;
+    } catch (gitErr) {
+      if (progressCallback) {
+        progressCallback({
+          type: 'progress',
+          repo: repoFullName,
+          line: `[Notice] Git clone failed (${gitErr.message}), attempting cURL snapshot fallback...`
+        });
+      }
+      try {
+        await cloneWithCurl(repoFullName, destPath, token, (line) => {
+          if (progressCallback) progressCallback({ type: 'progress', repo: repoFullName, line });
+        });
+        clonedSuccessfully = true;
+      } catch (curlErr) {
+        throw new Error(`Git clone failed (${gitErr.message}) and cURL fallback failed: ${curlErr.message}`);
+      }
+    }
+  }
+
+  if (clonedSuccessfully) {
     markRepoCloned(repoId, repoFullName, destPath);
     summary.cloned++;
 
@@ -173,8 +232,6 @@ async function performClone(repoId, repoFullName, repoUrl, destPath, token, summ
     });
 
     if (progressCallback) progressCallback({ type: 'cloned', repo: repoFullName, destPath });
-  } catch (err) {
-    throw err;
   }
 }
 
@@ -186,11 +243,22 @@ async function overwriteClone(entry, repoFullName, repoUrl, destPath, token) {
   _isRunning = true;
 
   try {
-    const gitCheck = await checkGitAvailable();
-    if (!gitCheck.available) throw new Error('GIT_NOT_FOUND');
-
+    const cloneMethod = getSetting('clone_method') || 'curl';
     await removeDirectory(destPath);
-    await cloneRepo(repoUrl, destPath, token, null);
+
+    if (cloneMethod === 'curl') {
+      try {
+        await cloneWithCurl(repoFullName, destPath, token, null);
+      } catch (curlErr) {
+        await cloneRepo(repoUrl, destPath, token, null);
+      }
+    } else {
+      try {
+        await cloneRepo(repoUrl, destPath, token, null);
+      } catch (gitErr) {
+        await cloneWithCurl(repoFullName, destPath, token, null);
+      }
+    }
 
     markRepoCloned(entry.id, repoFullName, destPath);
     addLog({

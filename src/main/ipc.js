@@ -11,7 +11,7 @@ const {
 } = require('../database/repositories');
 const { parseGitHubInput, expandPath, getDefaultCloneDirectory, sanitizeFsName } = require('../utils/helpers');
 const { runCloneJob, overwriteClone, isRunning } = require('../services/cloneService');
-const { checkGitAvailable, directoryExists } = require('../services/gitService');
+const { checkGitAvailable, checkCurlAvailable, directoryExists } = require('../services/gitService');
 const { verifyToken } = require('../services/githubService');
 const { setStartWithWindows, getStartWithWindows } = require('./startup');
 const { restartScheduler } = require('../services/schedulerService');
@@ -87,9 +87,18 @@ ipcMain.handle('clone:runNow', async () => {
     throw new Error('A clone operation is already running. Please wait until it finishes.');
   }
 
-  const gitCheck = await checkGitAvailable();
-  if (!gitCheck.available) {
-    throw new Error('GIT_NOT_FOUND');
+  const cloneMethod = getSetting('clone_method') || 'curl';
+  if (cloneMethod === 'git') {
+    const gitCheck = await checkGitAvailable();
+    if (!gitCheck.available) {
+      throw new Error('GIT_NOT_FOUND');
+    }
+  } else {
+    const curlCheck = await checkCurlAvailable();
+    const gitCheck = await checkGitAvailable();
+    if (!curlCheck.available && !gitCheck.available) {
+      throw new Error('CURL_AND_GIT_NOT_FOUND');
+    }
   }
 
   // Run async — progress sent via event
@@ -120,6 +129,10 @@ ipcMain.handle('clone:checkGit', async () => {
   return await checkGitAvailable();
 });
 
+ipcMain.handle('clone:checkCurl', async () => {
+  return await checkCurlAvailable();
+});
+
 ipcMain.handle('clone:checkDirExists', async (event, dirPath) => {
   return directoryExists(dirPath);
 });
@@ -130,7 +143,7 @@ ipcMain.handle('settings:getAll', async () => getAllSettings());
 
 ipcMain.handle('settings:set', async (event, key, value) => {
   const allowed = [
-    'theme', 'start_with_windows', 'minimize_to_tray',
+    'theme', 'clone_method', 'start_with_windows', 'minimize_to_tray',
     'auto_checking', 'check_interval_ms', 'clone_directory',
     'github_token', 'last_check_time', 'next_check_time'
   ];

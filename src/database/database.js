@@ -83,7 +83,7 @@ class StmtWrapper {
     const stmt = this._prepFn(this._sql);
     stmt.run(params.length > 0 ? params : undefined);
     stmt.free();
-    persist();
+    schedulePersist();
     // Get last insert rowid
     const idStmt = this._prepFn('SELECT last_insert_rowid() as id');
     idStmt.step();
@@ -125,25 +125,70 @@ function flattenParams(args) {
   return args;
 }
 
-function persist() {
+let _persistTimer = null;
+let _isPersisting = false;
+let _needsPersist = false;
+
+function schedulePersist() {
+  if (_persistTimer) return;
+  _persistTimer = setTimeout(() => {
+    _persistTimer = null;
+    flushPersist();
+  }, 200);
+}
+
+function flushPersist() {
+  if (!_db || !_dbPath) return;
+  if (_isPersisting) {
+    _needsPersist = true;
+    return;
+  }
+  _isPersisting = true;
+  _needsPersist = false;
+  try {
+    const data = _db.export();
+    fs.writeFile(_dbPath, Buffer.from(data), (err) => {
+      _isPersisting = false;
+      if (err) console.error('DB persist error:', err.message);
+      if (_needsPersist) {
+        flushPersist();
+      }
+    });
+  } catch (err) {
+    _isPersisting = false;
+    console.error('DB export error:', err.message);
+  }
+}
+
+function persistSync() {
+  if (_persistTimer) {
+    clearTimeout(_persistTimer);
+    _persistTimer = null;
+  }
   if (!_db || !_dbPath) return;
   try {
     const data = _db.export();
     fs.writeFileSync(_dbPath, Buffer.from(data));
   } catch (err) {
-    console.error('DB persist error:', err.message);
+    console.error('DB persistSync error:', err.message);
   }
 }
 
-function persistDb() { persist(); }
+function persist() {
+  schedulePersist();
+}
+
+function persistDb() {
+  persistSync();
+}
 
 function closeDb() {
   if (_db) {
-    persist();
+    persistSync();
     _db.close();
     _db = null;
     _sqlPrep = null;
   }
 }
 
-module.exports = { initDb, getDb, persistDb, closeDb };
+module.exports = { initDb, getDb, persistDb, persistSync, closeDb };

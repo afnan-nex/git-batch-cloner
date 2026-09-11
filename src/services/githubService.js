@@ -10,15 +10,111 @@ async function fetchUserRepos(username, token) {
   const repos = [];
   let page = 1;
 
-  while (true) {
-    const pageRepos = await fetchPage(username, page, token);
+  try {
+    while (true) {
+      const pageRepos = await fetchPage(username, page, token);
+      if (!pageRepos || pageRepos.length === 0) break;
+      repos.push(...pageRepos);
+      if (pageRepos.length < 100) break;
+      page++;
+    }
+    return repos;
+  } catch (err) {
+    // If rate limit error or 403, fall back to HTML scraping
+    if (err.message.includes('rate limit') || err.message.includes('403') || err.message.includes('429')) {
+      console.warn(`[GitHub API] Rate limit encountered (${err.message}). Falling back to web scraping for ${username}...`);
+      const scraped = await scrapeUserRepos(username);
+      if (scraped.length > 0) {
+        return scraped;
+      }
+    }
+    throw err;
+  }
+}
+
+async function scrapeUserRepos(username) {
+  const repos = [];
+  const seen = new Set();
+  let page = 1;
+
+  while (page <= 50) {
+    const pageRepos = await scrapeUserReposPage(username, page);
     if (!pageRepos || pageRepos.length === 0) break;
-    repos.push(...pageRepos);
-    if (pageRepos.length < 100) break;
+
+    let newCount = 0;
+    for (const r of pageRepos) {
+      if (!seen.has(r.full_name)) {
+        seen.add(r.full_name);
+        repos.push(r);
+        newCount++;
+      }
+    }
+
+    if (newCount === 0 || pageRepos.length < 30) break;
     page++;
+    await new Promise(resolve => setTimeout(resolve, 80));
   }
 
   return repos;
+}
+
+function scrapeUserReposPage(username, page) {
+  return new Promise((resolve) => {
+    const url = `https://github.com/${encodeURIComponent(username)}?tab=repositories&page=${page}`;
+    const options = {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    };
+
+    const req = https.get(url, options, (res) => {
+      let html = '';
+      res.on('data', chunk => (html += chunk));
+      res.on('end', () => {
+        if (res.statusCode !== 200) {
+          return resolve([]);
+        }
+        const regex = /href="\/([^"\/]+)\/([^"\/]+)"\s+itemprop="name codeRepository"/g;
+        const pageRepos = [];
+        let match;
+        while ((match = regex.exec(html)) !== null) {
+          const owner = match[1];
+          const name = match[2];
+          pageRepos.push({
+            name,
+            full_name: `${owner}/${name}`,
+            clone_url: `https://github.com/${owner}/${name}.git`
+          });
+        }
+        resolve(pageRepos);
+      });
+    });
+
+    req.on('error', () => resolve([]));
+    req.setTimeout(10000, () => { req.destroy(); resolve([]); });
+  });
+}
+
+function checkRepoWebExists(username, repoName) {
+  return new Promise((resolve, reject) => {
+    const url = `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}`;
+    const req = https.request(url, { method: 'HEAD', headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
+      if (res.statusCode === 200) {
+        resolve({
+          name: repoName,
+          full_name: `${username}/${repoName}`,
+          clone_url: `https://github.com/${username}/${repoName}.git`
+        });
+      } else if (res.statusCode === 404) {
+        reject(new Error(`Repository "${username}/${repoName}" not found (404)`));
+      } else {
+        reject(new Error(`GitHub returned HTTP ${res.statusCode}`));
+      }
+    });
+    req.on('error', (err) => reject(new Error(`Network error: ${err.message}`)));
+    req.setTimeout(10000, () => { req.destroy(); reject(new Error('Request timed out')); });
+    req.end();
+  });
 }
 
 function fetchPage(username, page, token) {
@@ -55,7 +151,7 @@ function fetchPage(username, page, token) {
           if (retryAfter) {
             reject(new Error(`GitHub API rate limit exceeded. Retry after ${retryAfter} seconds.`));
           } else {
-            reject(new Error('GitHub API forbidden (403). Check token permissions.'));
+            reject(new Error('GitHub API forbidden (403). Check token permissions or rate limit.'));
           }
           return;
         }
@@ -118,6 +214,9 @@ async function fetchSingleRepo(username, repoName, token) {
         if (res.statusCode === 404) {
           reject(new Error(`Repository "${username}/${repoName}" not found (404)`));
           return;
+        }
+        if (res.statusCode === 403 || res.statusCode === 429) {
+          return checkRepoWebExists(username, repoName).then(resolve).catch(reject);
         }
         if (res.statusCode < 200 || res.statusCode >= 300) {
           reject(new Error(`GitHub API error: HTTP ${res.statusCode}`));

@@ -28,7 +28,111 @@ function checkGitAvailable() {
 }
 
 /**
- * Clone a repository.
+ * Check whether cURL is available in PATH.
+ */
+function checkCurlAvailable() {
+  return new Promise((resolve) => {
+    const proc = spawn('curl', ['--version'], { shell: process.platform === 'win32' });
+    let output = '';
+    proc.stdout.on('data', d => (output += d.toString()));
+    proc.on('error', () => resolve({ available: false, error: 'cURL not found in PATH' }));
+    proc.on('close', (code) => {
+      if (code === 0) {
+        resolve({ available: true, version: output.split('\n')[0].trim() });
+      } else {
+        resolve({ available: false, error: 'curl --version exited with non-zero code' });
+      }
+    });
+    setTimeout(() => { proc.kill(); resolve({ available: false, error: 'curl timed out' }); }, 5000);
+  });
+}
+
+/**
+ * Clone/download repository using cURL archive download and tar extraction.
+ * Skips git network protocol overhead and avoids API rate limits.
+ * @param {string} repoFullName - 'username/reponame'
+ * @param {string} destPath - Absolute destination directory
+ * @param {string|null} token - Optional GitHub token
+ * @param {function} onProgress - Progress callback
+ * @returns {Promise<void>}
+ */
+function cloneWithCurl(repoFullName, destPath, token, onProgress) {
+  return new Promise((resolve, reject) => {
+    const resolvedDest = expandPath(destPath);
+    fs.mkdirSync(resolvedDest, { recursive: true });
+
+    // Download repository snapshot via curl
+    const archiveUrl = `https://github.com/${repoFullName}/archive/HEAD.tar.gz`;
+    const tempArchive = path.join(
+      os.tmpdir(),
+      `gbc_${Date.now()}_${Math.random().toString(36).substring(7)}.tar.gz`
+    );
+
+    const curlArgs = ['-sL', '--fail', '-o', tempArchive];
+    if (token) {
+      curlArgs.push('-H', `Authorization: token ${token}`);
+    }
+    curlArgs.push(archiveUrl);
+
+    if (onProgress) onProgress(`[cURL] Downloading archive for ${repoFullName}...`);
+
+    const curlProc = spawn('curl', curlArgs, { shell: process.platform === 'win32' });
+    let curlErr = '';
+
+    curlProc.stderr.on('data', d => { curlErr += d.toString(); });
+    curlProc.on('error', (err) => {
+      reject(new Error(`cURL execution error: ${err.message}`));
+    });
+
+    curlProc.on('close', (code) => {
+      if (code !== 0) {
+        try { if (fs.existsSync(tempArchive)) fs.unlinkSync(tempArchive); } catch {}
+        return reject(new Error(`cURL download failed (code ${code}): ${curlErr.trim() || 'Archive unavailable or empty'}`));
+      }
+
+      if (onProgress) onProgress(`[cURL] Extracting ${repoFullName}...`);
+
+      const tarArgs = ['-xzf', tempArchive, '-C', resolvedDest, '--strip-components=1'];
+      const tarProc = spawn('tar', tarArgs, { shell: process.platform === 'win32' });
+      let tarErr = '';
+
+      tarProc.stderr.on('data', d => { tarErr += d.toString(); });
+      tarProc.on('error', (err) => {
+        try { if (fs.existsSync(tempArchive)) fs.unlinkSync(tempArchive); } catch {}
+        reject(new Error(`tar extraction error: ${err.message}`));
+      });
+
+      tarProc.on('close', (tarCode) => {
+        try { if (fs.existsSync(tempArchive)) fs.unlinkSync(tempArchive); } catch {}
+
+        if (tarCode !== 0) {
+          return reject(new Error(`tar extraction failed (code ${tarCode}): ${tarErr.trim()}`));
+        }
+
+        // Initialize git working copy and attach remote if git is available
+        try {
+          const gitInit = spawn('git', ['init'], { cwd: resolvedDest, shell: process.platform === 'win32' });
+          gitInit.on('close', (gCode) => {
+            if (gCode === 0) {
+              const remoteUrl = `https://github.com/${repoFullName}.git`;
+              const gitRemote = spawn('git', ['remote', 'add', 'origin', remoteUrl], { cwd: resolvedDest, shell: process.platform === 'win32' });
+              gitRemote.on('close', () => resolve());
+              gitRemote.on('error', () => resolve());
+            } else {
+              resolve();
+            }
+          });
+          gitInit.on('error', () => resolve());
+        } catch {
+          resolve();
+        }
+      });
+    });
+  });
+}
+
+/**
+ * Clone a repository using git.
  * @param {string} repoUrl - HTTPS clone URL
  * @param {string} destPath - Absolute destination directory
  * @param {string|null} token - GitHub token for private repos
@@ -55,18 +159,27 @@ function cloneRepo(repoUrl, destPath, token, onProgress) {
 
     let stderr = '';
     let stdout = '';
+    let lastProgressTime = 0;
 
     proc.stdout.on('data', (data) => {
       const line = data.toString();
       stdout += line;
-      if (onProgress) onProgress(line.trim());
+      const now = Date.now();
+      if (onProgress && now - lastProgressTime > 80) {
+        lastProgressTime = now;
+        onProgress(line.trim());
+      }
     });
 
     proc.stderr.on('data', (data) => {
       // git clone sends progress to stderr
       const line = data.toString();
       stderr += line;
-      if (onProgress) onProgress(line.trim());
+      const now = Date.now();
+      if (onProgress && now - lastProgressTime > 80) {
+        lastProgressTime = now;
+        onProgress(line.trim());
+      }
     });
 
     proc.on('error', (err) => {
@@ -124,4 +237,11 @@ function directoryExists(dirPath) {
   }
 }
 
-module.exports = { checkGitAvailable, cloneRepo, removeDirectory, directoryExists };
+module.exports = {
+  checkGitAvailable,
+  checkCurlAvailable,
+  cloneRepo,
+  cloneWithCurl,
+  removeDirectory,
+  directoryExists
+};

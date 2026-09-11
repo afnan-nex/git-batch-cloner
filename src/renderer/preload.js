@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
     overwrite: (repoId, repoFullName, repoUrl, destPath) =>
       invoke('clone:overwrite', repoId, repoFullName, repoUrl, destPath),
     checkGit: () => invoke('clone:checkGit'),
+    checkCurl: () => invoke('clone:checkCurl'),
     checkDirExists: (p) => invoke('clone:checkDirExists', p)
   },
 
