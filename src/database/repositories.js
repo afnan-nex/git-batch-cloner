@@ -159,6 +159,20 @@ function clearLogs() {
   getDb().prepare('DELETE FROM clone_logs').run();
 }
 
+function getStats() {
+  const db = getDb();
+  const repoRow = db.prepare('SELECT COUNT(*) as count FROM repositories').get();
+  const repoCount = repoRow ? (repoRow.count || 0) : 0;
+  const rows = db.prepare('SELECT status, count(*) as count FROM clone_logs GROUP BY status').all();
+  const stats = { repos: repoCount, cloned: 0, skipped: 0, failed: 0 };
+  for (const r of rows) {
+    if (r.status === 'success') stats.cloned = r.count;
+    else if (r.status === 'skipped') stats.skipped = r.count;
+    else if (r.status === 'failed') stats.failed = r.count;
+  }
+  return stats;
+}
+
 // ─── Scheduled Jobs ──────────────────────────────────────────────────────────
 
 function addScheduledJob(data) {
@@ -198,7 +212,7 @@ module.exports = {
   getAllRepositories, getRepositoryById, getEnabledRepositories,
   addRepository, updateRepository, deleteRepository, setRepositoryLastChecked,
   isRepoCloned, markRepoCloned, getClonedReposForEntry,
-  addLog, getLogs, clearLogs,
+  addLog, getLogs, getStats, clearLogs,
   addScheduledJob, getPendingScheduledJobs, getAllScheduledJobs,
   markScheduledJobDone, deleteScheduledJob
 };

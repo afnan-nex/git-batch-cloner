@@ -6,6 +6,9 @@ const path = require('path');
 // Disable the default application menu completely (removes File, Edit, View, Window, Help)
 Menu.setApplicationMenu(null);
 
+// Disable Chromium internal hang monitor to avoid false positives on Linux Wayland
+app.commandLine.appendSwitch('disable-hang-monitor');
+
 // Single-instance lock
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {

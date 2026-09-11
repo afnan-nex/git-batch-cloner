@@ -129,12 +129,12 @@ let _persistTimer = null;
 let _isPersisting = false;
 let _needsPersist = false;
 
-function schedulePersist() {
+function schedulePersist(delay = 1500) {
   if (_persistTimer) return;
   _persistTimer = setTimeout(() => {
     _persistTimer = null;
     flushPersist();
-  }, 200);
+  }, delay);
 }
 
 function flushPersist() {
@@ -175,7 +175,7 @@ function persistSync() {
 }
 
 function persist() {
-  schedulePersist();
+  flushPersist();
 }
 
 function persistDb() {
@@ -191,4 +191,4 @@ function closeDb() {
   }
 }
 
-module.exports = { initDb, getDb, persistDb, persistSync, closeDb };
+module.exports = { initDb, getDb, persist, persistDb, persistSync, closeDb };

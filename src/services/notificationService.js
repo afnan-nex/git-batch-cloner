@@ -16,11 +16,13 @@ function showCloneSummary(summary) {
   if (failed > 0) parts.push(`${failed} failed`);
 
   try {
-    const n = new Notification({
-      title: 'Git Batch Cloner',
-      body: `Repository check completed.\n${parts.join(' · ')}`
-    });
-    n.show();
+    if (Notification && Notification.isSupported && Notification.isSupported()) {
+      const n = new Notification({
+        title: 'Git Batch Cloner',
+        body: `Repository check completed.\n${parts.join(' · ')}`
+      });
+      n.show();
+    }
   } catch {
     // Notifications not supported in this environment — silently ignore
   }
@@ -28,18 +30,22 @@ function showCloneSummary(summary) {
 
 function showError(message) {
   try {
-    const n = new Notification({
-      title: 'Git Batch Cloner — Error',
-      body: message
-    });
-    n.show();
+    if (Notification && Notification.isSupported && Notification.isSupported()) {
+      const n = new Notification({
+        title: 'Git Batch Cloner — Error',
+        body: message
+      });
+      n.show();
+    }
   } catch {}
 }
 
 function showInfo(title, body) {
   try {
-    const n = new Notification({ title, body });
-    n.show();
+    if (Notification && Notification.isSupported && Notification.isSupported()) {
+      const n = new Notification({ title, body });
+      n.show();
+    }
   } catch {}
 }
 

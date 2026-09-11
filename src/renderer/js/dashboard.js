@@ -120,19 +120,15 @@ async function renderStatsCard() {
   `;
 
   try {
-    const repos = await window.api.repos.getAll();
-    const logs = await window.api.logs.getAll({ status: 'success' });
-    const skipped = await window.api.logs.getAll({ status: 'skipped' });
-    const failed = await window.api.logs.getAll({ status: 'failed' });
-
+    const statsData = await window.api.logs.getStats();
     const grid = document.getElementById('stat-grid');
     if (!grid) return;
 
     const stats = [
-      { label: 'Repositories', value: repos.length, icon: 'repos' },
-      { label: 'Cloned', value: logs.length, icon: 'check_circle' },
-      { label: 'Skipped', value: skipped.length, icon: 'skip_next' },
-      { label: 'Failed', value: failed.length, icon: 'error' }
+      { label: 'Repositories', value: statsData.repos || 0, icon: 'repos' },
+      { label: 'Cloned', value: statsData.cloned || 0, icon: 'check_circle' },
+      { label: 'Skipped', value: statsData.skipped || 0, icon: 'skip_next' },
+      { label: 'Failed', value: statsData.failed || 0, icon: 'error' }
     ];
 
     grid.innerHTML = stats.map(s => `

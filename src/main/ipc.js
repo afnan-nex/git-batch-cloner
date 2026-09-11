@@ -5,7 +5,7 @@ const path = require('path');
 const {
   getAllRepositories, addRepository, updateRepository, deleteRepository,
   getAllSettings, getSetting, setSetting,
-  getLogs, clearLogs, addLog,
+  getLogs, getStats, clearLogs, addLog,
   addScheduledJob, getAllScheduledJobs, deleteScheduledJob,
   getClonedReposForEntry
 } = require('../database/repositories');
@@ -174,6 +174,7 @@ ipcMain.handle('github:verifyToken', async (event, token) => {
 // ─── Logs ─────────────────────────────────────────────────────────────────────
 
 ipcMain.handle('logs:getAll', async (event, filters) => getLogs(filters || {}));
+ipcMain.handle('logs:getStats', async () => getStats());
 ipcMain.handle('logs:clear', async () => { clearLogs(); return true; });
 
 // ─── Scheduler ────────────────────────────────────────────────────────────────

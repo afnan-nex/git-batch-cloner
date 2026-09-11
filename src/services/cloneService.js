@@ -72,8 +72,14 @@ async function runCloneJob(progressCallback) {
 
       setRepositoryLastChecked(entry.id);
       // Yield to the event loop between entries to keep UI and compositor responsive
-      await new Promise(resolve => setTimeout(resolve, 40));
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
+
+    // Persist all DB logs and records from this clone run
+    try {
+      const { persist } = require('../database/database');
+      persist();
+    } catch {}
 
     // Update last check time
     const now = new Date().toISOString();
@@ -103,7 +109,7 @@ async function processEntry(entry, token, baseDir, summary, progressCallback) {
     const destPath = path.join(baseDir, sanitizeFsName(username), sanitizeFsName(repository_name));
 
     const alreadyCloned = isRepoCloned(id, repoFullName);
-    const fsExists = directoryExists(destPath);
+    const fsExists = await directoryExists(destPath);
 
     if (fsExists) {
       if (!overwriteExisting) {
@@ -134,12 +140,13 @@ async function processEntry(entry, token, baseDir, summary, progressCallback) {
       const destPath = path.join(baseDir, sanitizeFsName(username), sanitizeFsName(repo.name));
 
       const alreadyCloned = isRepoCloned(id, repoFullName);
-      const fsExists = directoryExists(destPath);
+      const fsExists = await directoryExists(destPath);
 
       if (fsExists) {
         if (!overwriteExisting) {
           summary.skipped++;
           if (progressCallback) progressCallback({ type: 'skip', repo: repoFullName });
+          await new Promise(resolve => setTimeout(resolve, 20));
           continue;
         } else {
           // Overwrite enabled
@@ -157,8 +164,8 @@ async function processEntry(entry, token, baseDir, summary, progressCallback) {
         if (progressCallback) progressCallback({ type: 'error', repo: repoFullName, error: err.message });
       }
 
-      // Yield briefly to event loop between repos
-      await new Promise(resolve => setTimeout(resolve, 40));
+      // Yield properly to event loop between repos to process Wayland pings and UI events
+      await new Promise(resolve => setTimeout(resolve, 80));
     }
   }
 }

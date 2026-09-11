@@ -44,6 +44,7 @@ contextBridge.exposeInMainWorld('api', {
   // Logs
   logs: {
     getAll: (filters) => invoke('logs:getAll', filters),
+    getStats: () => invoke('logs:getStats'),
     clear: () => invoke('logs:clear')
   },
 
