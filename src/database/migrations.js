@@ -69,13 +69,14 @@ function runMigrations(db) {
   } catch {}
 
   // Seed default settings
+  const { getDefaultCloneDirectory } = require('../utils/helpers');
   const defaults = {
     theme: 'system',
     start_with_windows: '1',
     minimize_to_tray: '1',
     auto_checking: '1',
     check_interval_ms: String(60 * 60 * 1000),
-    clone_directory: '%USERPROFILE%\\Downloads',
+    clone_directory: getDefaultCloneDirectory(),
     overwrite_existing: '1',
     github_token: '',
     last_check_time: '',
@@ -85,6 +86,17 @@ function runMigrations(db) {
   for (const [key, value] of Object.entries(defaults)) {
     try {
       db.run(`INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)`, [key, value]);
+    } catch {}
+  }
+
+  // Cross-platform migration for legacy default or Windows-style backslash paths on POSIX
+  if (process.platform !== 'win32') {
+    try {
+      db.run(`UPDATE settings SET value = '$HOME/Downloads' WHERE key = 'clone_directory' AND (value = '%USERPROFILE%\\Downloads' OR value LIKE '%\\Downloads%' OR value LIKE '%USERPROFILE%')`);
+    } catch {}
+    try {
+      db.run(`UPDATE repositories SET clone_path = replace(clone_path, '\\', '/') WHERE clone_path LIKE '%\\%'`);
+      db.run(`UPDATE cloned_repos SET clone_path = replace(clone_path, '\\', '/') WHERE clone_path LIKE '%\\%'`);
     } catch {}
   }
 }

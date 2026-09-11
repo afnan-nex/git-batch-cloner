@@ -3,9 +3,11 @@
 const path = require('path');
 const { fetchUserRepos, fetchSingleRepo } = require('./githubService');
 const { checkGitAvailable, cloneRepo, removeDirectory, directoryExists } = require('./gitService');
-const { addLog, isRepoCloned, markRepoCloned, setRepositoryLastChecked,
-  getSetting, setSetting, getEnabledRepositories, updateRepository } = require('../database/repositories');
-const { sanitizeFsName, expandPath } = require('../utils/helpers');
+const {
+  addLog, isRepoCloned, markRepoCloned, setRepositoryLastChecked,
+  getSetting, setSetting, getEnabledRepositories, updateRepository
+} = require('../database/repositories');
+const { sanitizeFsName, expandPath, getDefaultCloneDirectory } = require('../utils/helpers');
 const notificationService = require('./notificationService');
 
 let _isRunning = false;
@@ -36,7 +38,7 @@ async function runCloneJob(progressCallback) {
     }
 
     const token = getSetting('github_token') || '';
-    const baseDir = expandPath(getSetting('clone_directory') || '%USERPROFILE%\\Downloads');
+    const baseDir = expandPath(getSetting('clone_directory') || getDefaultCloneDirectory());
     const entries = getEnabledRepositories();
 
     if (entries.length === 0) {

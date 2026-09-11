@@ -67,12 +67,12 @@ npm run build:win
 ```
 
 Generated outputs in the `dist/` directory:
-* **Linux AppImage:** `dist/Git Batch Cloner-1.1.0.AppImage`
-* **Linux DEB:** `dist/Git Batch Cloner-1.1.0.deb`
-* **Linux RPM:** `dist/Git Batch Cloner-1.1.0.rpm`
-* **Linux Tarball:** `dist/Git Batch Cloner-1.1.0.tar.gz`
-* **Windows Installer:** `dist/Git Batch Cloner-Setup-1.1.0.exe`
-* **Windows Portable:** `dist/Git Batch Cloner-Portable-1.1.0.exe`
+* **Linux AppImage:** `dist/Git Batch Cloner-1.1.1.AppImage`
+* **Linux DEB:** `dist/Git Batch Cloner-1.1.1.deb`
+* **Linux RPM:** `dist/Git Batch Cloner-1.1.1.rpm`
+* **Linux Tarball:** `dist/Git Batch Cloner-1.1.1.tar.gz`
+* **Windows Installer:** `dist/Git Batch Cloner-Setup-1.1.1.exe`
+* **Windows Portable:** `dist/Git Batch Cloner-Portable-1.1.1.exe`
 
 ---
 

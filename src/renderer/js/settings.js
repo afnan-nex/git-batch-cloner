@@ -307,7 +307,8 @@ function buildStorageSection() {
   const item = document.createElement('div');
   item.className = 'settings-item stacked';
 
-  const cloneDir = settingsData.clone_directory || '%USERPROFILE%\\Downloads';
+  const defaultDir = (window.api && window.api.system && window.api.system.defaultCloneDir) || '$HOME/Downloads';
+  const cloneDir = settingsData.clone_directory || defaultDir;
 
   item.innerHTML = `
     <div class="settings-item-left">

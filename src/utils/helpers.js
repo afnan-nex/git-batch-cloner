@@ -87,16 +87,49 @@ function sanitizeFsName(name) {
   return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').substring(0, 100);
 }
 
+const os = require('os');
+const path = require('path');
+
 /**
- * Expand %USERPROFILE%, %HOME%, or ~ in a path.
+ * Get platform-appropriate default clone directory template.
  */
-function expandPath(p) {
-  if (!p) return p;
-  const userHome = process.env.USERPROFILE || process.env.HOME || '';
-  return p
-    .replace(/^~/, userHome)
-    .replace(/%USERPROFILE%/gi, userHome)
-    .replace(/%HOME%/gi, userHome);
+function getDefaultCloneDirectory() {
+  return process.platform === 'win32'
+    ? '%USERPROFILE%\\Downloads'
+    : '$HOME/Downloads';
 }
 
-module.exports = { parseGitHubInput, formatDate, formatTime, sanitizeFsName, expandPath, isValidGitHubName };
+/**
+ * Expand %USERPROFILE%, %HOME%, $HOME, or ~ in a path and normalize separators.
+ */
+function expandPath(p) {
+  if (!p || typeof p !== 'string') return p;
+  const userHome = os.homedir() || process.env.HOME || process.env.USERPROFILE || '';
+
+  let expanded = p
+    .replace(/^~(?=$|[/\\])/, userHome)
+    .replace(/%USERPROFILE%/gi, userHome)
+    .replace(/\$USERPROFILE\b/gi, userHome)
+    .replace(/%HOME%/gi, userHome)
+    .replace(/\$HOME\b/g, userHome)
+    .replace(/\$\{HOME\}/g, userHome);
+
+  if (process.platform === 'win32') {
+    expanded = expanded.replace(/\//g, '\\');
+  } else {
+    expanded = expanded.replace(/\\/g, '/');
+  }
+
+  return path.normalize(expanded);
+}
+
+module.exports = {
+  parseGitHubInput,
+  formatDate,
+  formatTime,
+  sanitizeFsName,
+  expandPath,
+  getDefaultCloneDirectory,
+  isValidGitHubName
+};
+

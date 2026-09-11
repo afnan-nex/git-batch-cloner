@@ -57,7 +57,9 @@ contextBridge.exposeInMainWorld('api', {
   system: {
     openFolder: (p) => invoke('system:openFolder', p),
     browsePath: () => invoke('system:browsePath'),
-    showWindow: (page) => invoke('system:showWindow', page)
+    showWindow: (page) => invoke('system:showWindow', page),
+    platform: process.platform,
+    defaultCloneDir: process.platform === 'win32' ? '%USERPROFILE%\\Downloads' : '$HOME/Downloads'
   },
 
   // Event listeners from main

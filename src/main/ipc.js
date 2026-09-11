@@ -9,7 +9,7 @@ const {
   addScheduledJob, getAllScheduledJobs, deleteScheduledJob,
   getClonedReposForEntry
 } = require('../database/repositories');
-const { parseGitHubInput, expandPath } = require('../utils/helpers');
+const { parseGitHubInput, expandPath, getDefaultCloneDirectory, sanitizeFsName } = require('../utils/helpers');
 const { runCloneJob, overwriteClone, isRunning } = require('../services/cloneService');
 const { checkGitAvailable, directoryExists } = require('../services/gitService');
 const { verifyToken } = require('../services/githubService');
@@ -39,14 +39,18 @@ ipcMain.handle('repos:add', async (event, input) => {
     ? `${parsed.username}/${parsed.repoName}`
     : parsed.username;
 
-  const cloneDirectory = getSetting('clone_directory') || '%USERPROFILE%\\Downloads';
+  const cloneDirectory = getSetting('clone_directory') || getDefaultCloneDirectory();
+  const baseDir = expandPath(cloneDirectory);
+  const targetPath = parsed.type === 'repo'
+    ? path.join(baseDir, sanitizeFsName(parsed.username), sanitizeFsName(parsed.repoName))
+    : path.join(baseDir, sanitizeFsName(parsed.username));
 
   const id = addRepository({
     source,
     type: parsed.type,
     username: parsed.username,
     repoName: parsed.repoName || null,
-    clonePath: expandPath(cloneDirectory)
+    clonePath: targetPath
   });
 
   addLog({ action: 'add', status: 'success', repositoryName: source, message: `Added ${parsed.type}: ${source}` });
@@ -109,7 +113,7 @@ ipcMain.handle('clone:runNow', async () => {
 ipcMain.handle('clone:overwrite', async (event, repoId, repoFullName, repoUrl, destPath) => {
   const token = getSetting('github_token') || '';
   const entry = { id: repoId };
-  return await overwriteClone(entry, repoFullName, repoUrl, destPath, token);
+  return await overwriteClone(entry, repoFullName, repoUrl, expandPath(destPath), token);
 });
 
 ipcMain.handle('clone:checkGit', async () => {
@@ -173,7 +177,8 @@ ipcMain.handle('schedule:delete', async (event, id) => { deleteScheduledJob(id);
 
 ipcMain.handle('system:openFolder', async (event, folderPath) => {
   try {
-    await shell.openPath(folderPath);
+    const resolved = expandPath(folderPath);
+    await shell.openPath(resolved);
     return true;
   } catch {
     return false;

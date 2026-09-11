@@ -3,6 +3,8 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const { expandPath } = require('../utils/helpers');
 
 /**
  * Check whether Git is available in PATH.
@@ -10,7 +12,7 @@ const fs = require('fs');
  */
 function checkGitAvailable() {
   return new Promise((resolve) => {
-    const proc = spawn('git', ['--version'], { shell: true });
+    const proc = spawn('git', ['--version'], { shell: process.platform === 'win32' });
     let output = '';
     proc.stdout.on('data', d => (output += d.toString()));
     proc.on('error', () => resolve({ available: false, error: 'Git not found in PATH' }));
@@ -42,12 +44,14 @@ function cloneRepo(repoUrl, destPath, token, onProgress) {
       cloneUrl = repoUrl.replace('https://github.com/', `https://${token}@github.com/`);
     }
 
+    const resolvedDest = expandPath(destPath);
+
     // Ensure parent directory exists
-    const parentDir = path.dirname(destPath);
+    const parentDir = path.dirname(resolvedDest);
     fs.mkdirSync(parentDir, { recursive: true });
 
-    const args = ['clone', '--progress', cloneUrl, destPath];
-    const proc = spawn('git', args, { shell: true, env: { ...process.env } });
+    const args = ['clone', '--progress', cloneUrl, resolvedDest];
+    const proc = spawn('git', args, { shell: process.platform === 'win32', env: { ...process.env } });
 
     let stderr = '';
     let stdout = '';
@@ -87,8 +91,17 @@ function cloneRepo(repoUrl, destPath, token, onProgress) {
 function removeDirectory(dirPath) {
   return new Promise((resolve, reject) => {
     try {
+      const resolved = path.resolve(expandPath(dirPath));
+      const home = path.resolve(os.homedir());
+      const root = path.resolve('/');
+      if (resolved === root || resolved === home) {
+        return reject(new Error(`Safety check failed: cannot remove root or home directory (${resolved})`));
+      }
+      if (!fs.existsSync(resolved)) {
+        return resolve();
+      }
       // Node 16+ has fs.rmSync with force+recursive
-      fs.rmSync(dirPath, { recursive: true, force: true });
+      fs.rmSync(resolved, { recursive: true, force: true });
       resolve();
     } catch (err) {
       reject(new Error(`Failed to remove directory: ${err.message}`));
@@ -101,9 +114,10 @@ function removeDirectory(dirPath) {
  */
 function directoryExists(dirPath) {
   try {
-    const stat = fs.statSync(dirPath);
+    const resolved = expandPath(dirPath);
+    const stat = fs.statSync(resolved);
     if (!stat.isDirectory()) return false;
-    const entries = fs.readdirSync(dirPath);
+    const entries = fs.readdirSync(resolved);
     return entries.length > 0;
   } catch {
     return false;

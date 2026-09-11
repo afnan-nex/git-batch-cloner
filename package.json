@@ -1,6 +1,6 @@
 {
   "name": "git-batch-cloner",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Automatically clone GitHub repositories on a schedule — Material 3 desktop app",
   "homepage": "https://github.com/afnan-nex/git-batch-cloner",
   "main": "src/main/main.js",

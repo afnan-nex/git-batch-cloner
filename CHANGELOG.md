@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-09-11
+
+### Fixed
+- **Linux Path Resolution & Permission Error (`EACCES`)** — Fixed bug where hardcoded Windows-style backslashes (`\`) in `%USERPROFILE%\Downloads` caused `EACCES: permission denied, mkdir '/home/.../Downloads/...'` on Linux/POSIX platforms.
+- **Platform-Aware Clone Defaults** — Configured dynamic default clone directory (`$HOME/Downloads` on Linux/macOS, `%USERPROFILE%\Downloads` on Windows).
+- **Separator Normalization & Variable Expansion** — Enhanced `expandPath` to resolve `$HOME`, `${HOME}`, `%HOME%`, `~`, `%USERPROFILE%`, and `$USERPROFILE`, and normalize slashes to POSIX `/` or Windows `\`.
+- **Automatic Database Migration** — Added automatic startup migration to convert legacy `%USERPROFILE%\Downloads` settings and corrupt backslash paths to standard POSIX paths.
+- **Filesystem Safety Guard** — Added validation to `removeDirectory` to strictly prevent deleting root (`/`) or home (`$HOME`) directories.
+- **Target Path Resolution** — Fixed destination path calculation for single repositories and user-level batch targets in IPC and frontend.
+
 ## [1.1.0] - 2026-09-01
 
 ### Added

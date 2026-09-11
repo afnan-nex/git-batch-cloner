@@ -286,7 +286,12 @@ async function cloneRepo(repo) {
   // Check if already cloned for single repo entries
   if (repo.type === 'repo') {
     const repoFullName = `${repo.username}/${repo.repository_name}`;
-    const clonePath = repo.clone_path || `%USERPROFILE%\\Downloads\\${repo.username}\\${repo.repository_name}`;
+    let clonePath = repo.clone_path;
+    if (!clonePath) {
+      const defaultDir = (window.api && window.api.system && window.api.system.defaultCloneDir) || '$HOME/Downloads';
+      const sep = (window.api && window.api.system && window.api.system.platform === 'win32') ? '\\' : '/';
+      clonePath = `${defaultDir}${sep}${repo.username}${sep}${repo.repository_name}`;
+    }
     const exists = await window.api.clone.checkDirExists(clonePath);
 
     if (exists) {
@@ -332,10 +337,15 @@ function showGitMissingDialog() {
 }
 
 async function openRepoFolder(repo) {
-  const clonePath = repo.clone_path || '';
+  let clonePath = repo.clone_path || '';
   if (!clonePath) {
-    UI.showSnackbar('No clone path configured for this repository');
-    return;
+    const defaultDir = (window.api && window.api.system && window.api.system.defaultCloneDir) || '$HOME/Downloads';
+    const sep = (window.api && window.api.system && window.api.system.platform === 'win32') ? '\\' : '/';
+    if (repo.type === 'repo' && repo.repository_name) {
+      clonePath = `${defaultDir}${sep}${repo.username}${sep}${repo.repository_name}`;
+    } else {
+      clonePath = `${defaultDir}${sep}${repo.username}`;
+    }
   }
   await window.api.system.openFolder(clonePath);
 }
