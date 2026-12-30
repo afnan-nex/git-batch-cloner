@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/app-core",
+    "crates/app-platform",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "1.1.1"
+edition = "2021"
+authors = ["AFNAN"]
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+flate2 = "1"
+tar = "0.4"
+directories = "5"
+chrono = { version = "0.4", features = ["serde"] }
+regex = "1"
+url = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ts-rs = { version = "10", features = ["chrono-impl"] }

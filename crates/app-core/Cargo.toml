@@ -1,0 +1,25 @@
+[package]
+name = "app-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+rusqlite.workspace = true
+reqwest.workspace = true
+flate2.workspace = true
+tar.workspace = true
+directories.workspace = true
+chrono.workspace = true
+regex.workspace = true
+url.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

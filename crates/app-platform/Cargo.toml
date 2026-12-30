@@ -1,0 +1,15 @@
+[package]
+name = "app-platform"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.52"
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+directories.workspace = true
